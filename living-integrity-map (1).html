@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Living Integrity Map — Gas Processing Plant Piping Network</title>
+<style>
+  :root{
+    --bg:#0E1410;
+    --panel:#161D18;
+    --panel2:#1C241E;
+    --line:#2A332C;
+    --line2:#3A453C;
+    --text:#EDEFE9;
+    --text2:#A9B0A4;
+    --text3:#6E766B;
+    --accent:#D8A23B;
+    --accent2:#E8C170;
+    --crit:#E0584A;
+    --crit-bg:#2B1815;
+    --high:#E0A23B;
+    --high-bg:#2B2113;
+    --med:#7FA84A;
+    --med-bg:#1B2417;
+    --low:#4A8FA8;
+    --low-bg:#15232A;
+    --mono:'IBM Plex Mono','SF Mono',Consolas,monospace;
+    --sans:'IBM Plex Sans',-apple-system,'Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{background:var(--bg);color:var(--text);font-family:var(--sans);}
+  body{padding:0 0 60px;}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 28px;}
+
+  header{
+    border-bottom:1px solid var(--line);
+    padding:28px 0 22px;
+    margin-bottom:4px;
+  }
+  .header-top{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;}
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--accent);margin-bottom:8px;}
+  h1{font-size:26px;font-weight:600;letter-spacing:-0.01em;color:var(--text);}
+  .subtitle{color:var(--text2);font-size:14px;margin-top:6px;max-width:540px;line-height:1.5;}
+  .meta{font-family:var(--mono);font-size:11px;color:var(--text3);text-align:right;line-height:1.6;}
+  .meta b{color:var(--text2);font-weight:500;}
+
+  .summary-row{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--line);margin:0 0 4px;border:1px solid var(--line);}
+  .sum-cell{background:var(--panel);padding:18px 20px;}
+  .sum-cell .n{font-family:var(--mono);font-size:28px;font-weight:600;line-height:1;}
+  .sum-cell .l{font-size:11px;color:var(--text3);margin-top:6px;text-transform:uppercase;letter-spacing:0.06em;}
+  .sum-cell.crit .n{color:var(--crit);}
+  .sum-cell.high .n{color:var(--high);}
+  .sum-cell.med .n{color:var(--med);}
+  .sum-cell.low .n{color:var(--low);}
+
+  .panel{background:var(--panel);border:1px solid var(--line);margin-top:20px;}
+  .panel-head{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;}
+  .panel-head h2{font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:var(--text2);}
+  .panel-head .note{font-size:12px;color:var(--text3);font-family:var(--mono);}
+
+  .filters{display:flex;gap:6px;padding:14px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+  .chip{font-family:var(--mono);font-size:11px;padding:5px 12px;border:1px solid var(--line2);border-radius:3px;color:var(--text2);cursor:pointer;background:transparent;transition:all .12s;}
+  .chip:hover{border-color:var(--accent);color:var(--accent);}
+  .chip.active{background:var(--accent);color:#1A1408;border-color:var(--accent);font-weight:600;}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  thead th{
+    text-align:left;padding:10px 16px;font-family:var(--mono);font-size:10.5px;
+    color:var(--text3);text-transform:uppercase;letter-spacing:0.05em;
+    border-bottom:1px solid var(--line);font-weight:500;cursor:pointer;user-select:none;
+  }
+  thead th:hover{color:var(--text2);}
+  thead th .arrow{opacity:0;font-size:9px;margin-left:3px;}
+  thead th.sorted .arrow{opacity:1;color:var(--accent);}
+  tbody tr{border-bottom:1px solid var(--line);cursor:pointer;transition:background .1s;}
+  tbody tr:hover{background:var(--panel2);}
+  tbody tr.selected{background:var(--panel2);box-shadow:inset 3px 0 0 var(--accent);}
+  td{padding:11px 16px;vertical-align:middle;}
+  td.tag-id{font-family:var(--mono);color:var(--text2);font-size:12px;}
+  td.tag-name{color:var(--text);font-weight:500;}
+  td.tag-name .svc{display:block;font-size:11px;color:var(--text3);font-weight:400;margin-top:1px;}
+  .num{font-family:var(--mono);text-align:right;color:var(--text2);font-size:12px;}
+
+  .score-cell{display:flex;align-items:center;gap:10px;}
+  .score-num{font-family:var(--mono);font-weight:600;font-size:14px;min-width:28px;}
+  .bar-track{flex:1;height:6px;background:var(--line);border-radius:3px;overflow:hidden;max-width:90px;}
+  .bar-fill{height:100%;border-radius:3px;}
+
+  .pill{font-family:var(--mono);font-size:10.5px;padding:3px 9px;border-radius:3px;text-transform:uppercase;letter-spacing:0.04em;font-weight:600;display:inline-block;}
+  .pill.crit{background:var(--crit-bg);color:var(--crit);}
+  .pill.high{background:var(--high-bg);color:var(--high);}
+  .pill.med{background:var(--med-bg);color:var(--med);}
+  .pill.low{background:var(--low-bg);color:var(--low);}
+
+  .detail{display:none;background:var(--panel2);border-top:1px solid var(--line);padding:22px 28px;}
+  .detail.open{display:block;}
+  .detail-grid{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:28px;}
+  .detail-block h3{font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:var(--text3);margin-bottom:10px;font-family:var(--mono);}
+  .factor-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:12.5px;}
+  .factor-row:last-child{border-bottom:none;}
+  .factor-row .fname{color:var(--text2);}
+  .factor-row .fval{font-family:var(--mono);font-weight:600;}
+  .action-item{display:flex;gap:9px;padding:7px 0;font-size:12.5px;color:var(--text2);line-height:1.5;border-bottom:1px solid var(--line);}
+  .action-item:last-child{border-bottom:none;}
+  .action-item .marker{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:5px;}
+  .basis-text{font-size:12.5px;color:var(--text2);line-height:1.65;}
+  .basis-text b{color:var(--text);}
+
+  .legend{display:flex;gap:20px;padding:14px 20px;border-top:1px solid var(--line);font-size:11px;color:var(--text3);font-family:var(--mono);flex-wrap:wrap;}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .legend .dot{width:8px;height:8px;border-radius:50%;}
+
+  .formula-box{background:var(--bg);border:1px solid var(--line);padding:16px 20px;margin-top:16px;font-family:var(--mono);font-size:12px;color:var(--text2);line-height:1.8;}
+  .formula-box .hl{color:var(--accent2);}
+
+  footer{margin-top:32px;padding-top:18px;border-top:1px solid var(--line);font-size:11px;color:var(--text3);font-family:var(--mono);display:flex;justify-content:space-between;}
+
+  @media (max-width:880px){
+    .summary-row{grid-template-columns:repeat(2,1fr);}
+    .detail-grid{grid-template-columns:1fr;gap:18px;}
+    .header-top{flex-direction:column;}
+    .meta{text-align:left;}
+    table{font-size:12px;}
+    td,thead th{padding:9px 10px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="header-top">
+      <div>
+        <div class="eyebrow">Pipeline &amp; Piping Integrity Management</div>
+        <h1>Living Integrity Map</h1>
+        <p class="subtitle">Risk-ranked criticality register for the plant's interconnected piping network. Replaces calendar-based inspection with a continuously scored decision index.</p>
+      </div>
+      <div class="meta">
+        <div><b>Facility:</b> Gas Processing Plant — Train 1</div>
+        <div><b>Network scope:</b> ~500m process piping</div>
+        <div><b>Lines tracked:</b> <span id="meta-count">—</span></div>
+        <div><b>Model version:</b> v0.1 — draft for review</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="summary-row" id="summary-row"></div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h2>Criticality register — by line segment</h2>
+      <span class="note">Click a row to expand basis &amp; recommended action</span>
+    </div>
+    <div class="filters" id="filters"></div>
+    <table>
+      <thead>
+        <tr>
+          <th data-key="id">Tag <span class="arrow">▾</span></th>
+          <th data-key="name">Line / service <span class="arrow">▾</span></th>
+          <th data-key="pressure">Design press. <span class="arrow">▾</span></th>
+          <th data-key="sour">Service <span class="arrow">▾</span></th>
+          <th data-key="age">Age <span class="arrow">▾</span></th>
+          <th data-key="wallLoss">Wall loss <span class="arrow">▾</span></th>
+          <th data-key="score">Criticality <span class="arrow">▾</span></th>
+          <th data-key="band">Band <span class="arrow">▾</span></th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+    <div class="legend">
+      <span><span class="dot" style="background:var(--crit)"></span> Critical (80–100) — act within days</span>
+      <span><span class="dot" style="background:var(--high)"></span> High (60–79) — act within weeks</span>
+      <span><span class="dot" style="background:var(--med)"></span> Medium (35–59) — next scheduled window</span>
+      <span><span class="dot" style="background:var(--low)"></span> Low (0–34) — routine monitoring</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>How the criticality score is built</h2></div>
+    <div style="padding:18px 20px;">
+      <p class="basis-text">Each line segment is scored 0–100 by combining four weighted factors, so that a line's importance to safe process operation — not just its corrosion rate — drives where attention goes.</p>
+      <div class="formula-box">
+Criticality = <span class="hl">0.35</span> × Process severity  +  <span class="hl">0.30</span> × Consequence of failure  +  <span class="hl">0.25</span> × Condition / inspection findings  +  <span class="hl">0.10</span> × Age &amp; design margin
+      </div>
+      <p class="basis-text" style="margin-top:14px;">
+        <b>Process severity</b> — design pressure, temperature, sour/H₂S service, erosive or two-phase flow.<br>
+        <b>Consequence of failure</b> — proximity to control room/occupied areas, ignition sources, flare relief capacity, isolation complexity.<br>
+        <b>Condition</b> — last inspection wall-loss reading, corrosion rate trend, CP/coating condition, recorded leaks or repairs.<br>
+        <b>Age &amp; design margin</b> — years in service relative to design life, remaining corrosion allowance.
+      </p>
+    </div>
+  </div>
+
+  <footer>
+    <span>Draft model for internal review — scores are illustrative pending validation against RBI data</span>
+    <span id="footer-date"></span>
+  </footer>
+
+</div>
+
+<script>
+const lines = [
+  {
+    id:'PL-101', name:'HP feed gas inlet', svc:'Wellhead to inlet separator',
+    pressure:1450, sour:'Sour (H2S)', age:14, wallLoss:38,
+    severity:92, consequence:88, condition:72, ageMargin:55,
+    lastInsp:'2023', findings:'Localized wall-loss at 6 o\'clock position near elbow, consistent with erosion-corrosion from sand entrainment.',
+    actions:[
+      {t:'crit',a:'Schedule UT thickness survey within 14 days — wall loss trending toward retirement limit'},
+      {t:'crit',a:'Review sand monitoring data and consider erosion probe installation'},
+      {t:'high',a:'Bring forward next ILI/inspection window from 2026 to 2025'}
+    ]
+  },
+  {
+    id:'PL-204', name:'Separator outlet — gas', svc:'1st stage separator to scrubber',
+    pressure:1200, sour:'Sour (H2S)', age:14, wallLoss:22,
+    severity:78, consequence:70, condition:55, ageMargin:50,
+    lastInsp:'2022', findings:'General corrosion within tolerance; CP readings show declining trend over last 3 surveys.',
+    actions:[
+      {t:'high',a:'Investigate CP system performance — rectifier output check'},
+      {t:'med',a:'Maintain current inspection interval, flag for next CP audit'}
+    ]
+  },
+  {
+    id:'PL-310', name:'Sour gas to amine unit', svc:'Inlet separator to AGRU',
+    pressure:980, sour:'Sour (H2S)', age:19, wallLoss:45,
+    severity:85, consequence:91, condition:80, ageMargin:68,
+    lastInsp:'2021', findings:'Inspection overdue by 18 months. Prior survey showed pitting corrosion exceeding half-life of corrosion allowance.',
+    actions:[
+      {t:'crit',a:'URGENT — inspection overdue, schedule UT survey immediately'},
+      {t:'crit',a:'Engineering assessment of remaining safe operating life required before next turnaround'},
+      {t:'high',a:'Notify process safety team of inspection backlog'}
+    ]
+  },
+  {
+    id:'PL-405', name:'Flare header — main', svc:'PSV collection to flare KO drum',
+    pressure:50, sour:'Sweet', age:22, wallLoss:18,
+    severity:60, consequence:95, condition:40, ageMargin:62,
+    lastInsp:'2020', findings:'Low operating pressure but high consequence — routes directly past occupied control room corridor.',
+    actions:[
+      {t:'high',a:'Visual/UT inspection overdue — schedule within 30 days given consequence zone'},
+      {t:'med',a:'Confirm flare KO drum drain valve operability'}
+    ]
+  },
+  {
+    id:'PL-118', name:'2nd stage separator outlet', svc:'2nd stage separator to compressor suction',
+    pressure:650, sour:'Sour (H2S)', age:9, wallLoss:8,
+    severity:55, consequence:60, condition:20, ageMargin:25,
+    lastInsp:'2024', findings:'Recent installation, condition excellent, no significant findings.',
+    actions:[
+      {t:'low',a:'No immediate action — maintain standard monitoring frequency'}
+    ]
+  },
+  {
+    id:'PL-512', name:'Glycol regeneration line', svc:'Contactor to reboiler',
+    pressure:120, sour:'Sweet', age:17, wallLoss:15,
+    severity:35, consequence:30, condition:32, ageMargin:48,
+    lastInsp:'2023', findings:'Minor internal scaling observed, no structural concern.',
+    actions:[
+      {t:'low',a:'Routine monitoring — next inspection per standard interval'}
+    ]
+  },
+  {
+    id:'PL-227', name:'Condensate export line', svc:'Stabilizer to storage',
+    pressure:300, sour:'Sweet', age:25, wallLoss:30,
+    severity:42, consequence:55, condition:58, ageMargin:72,
+    lastInsp:'2021', findings:'Aging line approaching design life; moderate internal corrosion noted at low points.',
+    actions:[
+      {t:'med',a:'Schedule inspection within next quarterly window'},
+      {t:'med',a:'Review remaining design life against corrosion rate trend'}
+    ]
+  },
+  {
+    id:'PL-330', name:'Relief / PSV discharge', svc:'AGRU PSV to flare header',
+    pressure:980, sour:'Sour (H2S)', age:19, wallLoss:20,
+    severity:70, consequence:80, condition:35, ageMargin:55,
+    lastInsp:'2023', findings:'Condition acceptable; criticality driven primarily by sour service and relief function.',
+    actions:[
+      {t:'high',a:'Confirm PSV set-pressure test currency'},
+      {t:'med',a:'Maintain inspection interval, no escalation needed'}
+    ]
+  },
+  {
+    id:'PL-150', name:'Sweet residue gas — sales', svc:'Compressor discharge to pipeline tie-in',
+    pressure:850, sour:'Sweet', age:12, wallLoss:10,
+    severity:38, consequence:45, condition:18, ageMargin:32,
+    lastInsp:'2024', findings:'Good condition, minimal corrosion, well within design margin.',
+    actions:[
+      {t:'low',a:'No action required — routine annual monitoring'}
+    ]
+  },
+  {
+    id:'PL-602', name:'Fuel gas distribution', svc:'Knockout drum to plant users',
+    pressure:90, sour:'Sweet', age:21, wallLoss:25,
+    severity:25, consequence:38, condition:42, ageMargin:60,
+    lastInsp:'2022', findings:'Moderate external corrosion under insulation (CUI) suspected at three support points.',
+    actions:[
+      {t:'med',a:'CUI inspection at support points within next 60 days'},
+      {t:'low',a:'Re-insulate affected sections at next opportunity'}
+    ]
+  },
+  {
+    id:'PL-275', name:'Produced water line', svc:'Separator boot to treatment',
+    pressure:200, sour:'Sour (H2S)', age:16, wallLoss:48,
+    severity:50, consequence:42, condition:85, ageMargin:50,
+    lastInsp:'2020', findings:'Severe internal corrosion — inspection significantly overdue. Wall loss approaching retirement thickness.',
+    actions:[
+      {t:'crit',a:'URGENT — UT survey overdue by 3+ years, schedule immediately'},
+      {t:'crit',a:'Evaluate for near-term replacement vs. repair given wall-loss severity'}
+    ]
+  },
+  {
+    id:'PL-440', name:'Instrument air header', svc:'Compressor to plant distribution',
+    pressure:110, sour:'Sweet', age:11, wallLoss:5,
+    severity:12, consequence:20, condition:10, ageMargin:30,
+    lastInsp:'2024', findings:'Excellent condition, non-hydrocarbon utility service.',
+    actions:[
+      {t:'low',a:'No action required — lowest priority in network'}
+    ]
+  }
+];
+
+function computeScore(l){
+  return Math.round(l.severity*0.35 + l.consequence*0.30 + l.condition*0.25 + l.ageMargin*0.10);
+}
+function band(score){
+  if(score>=80) return {key:'crit',label:'Critical'};
+  if(score>=60) return {key:'high',label:'High'};
+  if(score>=35) return {key:'med',label:'Medium'};
+  return {key:'low',label:'Low'};
+}
+function barColor(key){
+  return {crit:'var(--crit)',high:'var(--high)',med:'var(--med)',low:'var(--low)'}[key];
+}
+
+lines.forEach(l=>{ l.score = computeScore(l); l.bandInfo = band(l.score); });
+
+let sortKey='score', sortDir=-1, activeFilter='all', selectedId=null;
+
+function renderSummary(){
+  const counts = {crit:0,high:0,med:0,low:0};
+  lines.forEach(l=>counts[l.bandInfo.key]++);
+  document.getElementById('meta-count').textContent = lines.length + ' segments';
+  document.getElementById('summary-row').innerHTML = `
+    <div class="sum-cell"><div class="n">${lines.length}</div><div class="l">Total segments</div></div>
+    <div class="sum-cell crit"><div class="n">${counts.crit}</div><div class="l">Critical</div></div>
+    <div class="sum-cell high"><div class="n">${counts.high}</div><div class="l">High</div></div>
+    <div class="sum-cell med"><div class="n">${counts.med}</div><div class="l">Medium</div></div>
+    <div class="sum-cell low"><div class="n">${counts.low}</div><div class="l">Low</div></div>
+  `;
+}
+
+function renderFilters(){
+  const opts = [['all','All lines'],['crit','Critical'],['high','High'],['med','Medium'],['low','Low']];
+  document.getElementById('filters').innerHTML = opts.map(([k,label])=>
+    `<button class="chip ${activeFilter===k?'active':''}" data-filter="${k}">${label}</button>`
+  ).join('');
+  document.querySelectorAll('.chip').forEach(btn=>{
+    btn.onclick = ()=>{ activeFilter = btn.dataset.filter; renderFilters(); renderTable(); };
+  });
+}
+
+function sortedFiltered(){
+  let arr = activeFilter==='all' ? [...lines] : lines.filter(l=>l.bandInfo.key===activeFilter);
+  arr.sort((a,b)=>{
+    let av=a[sortKey], bv=b[sortKey];
+    if(sortKey==='band'){ av=a.score; bv=b.score; }
+    if(typeof av==='string') return av.localeCompare(bv)*sortDir*-1;
+    return (av-bv)*sortDir*-1;
+  });
+  return arr;
+}
+
+function renderTable(){
+  const arr = sortedFiltered();
+  document.getElementById('table-body').innerHTML = arr.map(l=>`
+    <tr data-id="${l.id}" class="${selectedId===l.id?'selected':''}">
+      <td class="tag-id">${l.id}</td>
+      <td class="tag-name">${l.name}<span class="svc">${l.svc}</span></td>
+      <td class="num">${l.pressure} psig</td>
+      <td class="num" style="text-align:left;color:${l.sour.startsWith('Sour')?'var(--high)':'var(--text2)'}">${l.sour}</td>
+      <td class="num">${l.age} yrs</td>
+      <td class="num">${l.wallLoss}%</td>
+      <td><div class="score-cell">
+        <span class="score-num" style="color:${barColor(l.bandInfo.key)}">${l.score}</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${l.score}%;background:${barColor(l.bandInfo.key)}"></div></div>
+      </div></td>
+      <td><span class="pill ${l.bandInfo.key}">${l.bandInfo.label}</span></td>
+    </tr>
+    <tr class="detail-row"><td colspan="8" style="padding:0;border:none;">
+      <div class="detail ${selectedId===l.id?'open':''}" id="detail-${l.id}">
+        ${detailHTML(l)}
+      </div>
+    </td></tr>
+  `).join('');
+
+  document.querySelectorAll('tbody tr[data-id]').forEach(row=>{
+    row.onclick = ()=>{
+      const id = row.dataset.id;
+      selectedId = (selectedId===id) ? null : id;
+      renderTable();
+    };
+  });
+}
+
+function detailHTML(l){
+  return `
+    <div class="detail-grid">
+      <div class="detail-block">
+        <h3>Scoring basis</h3>
+        <div class="factor-row"><span class="fname">Process severity (×0.35)</span><span class="fval">${l.severity}</span></div>
+        <div class="factor-row"><span class="fname">Consequence of failure (×0.30)</span><span class="fval">${l.consequence}</span></div>
+        <div class="factor-row"><span class="fname">Condition / findings (×0.25)</span><span class="fval">${l.condition}</span></div>
+        <div class="factor-row"><span class="fname">Age &amp; design margin (×0.10)</span><span class="fval">${l.ageMargin}</span></div>
+        <div class="factor-row" style="margin-top:4px;border-top:1px solid var(--line2);padding-top:10px;"><span class="fname" style="color:var(--text);font-weight:600;">Composite score</span><span class="fval" style="color:${barColor(l.bandInfo.key)};font-size:15px;">${l.score} / 100</span></div>
+      </div>
+      <div class="detail-block">
+        <h3>Last inspection findings (${l.lastInsp})</h3>
+        <p class="basis-text">${l.findings}</p>
+      </div>
+      <div class="detail-block">
+        <h3>Recommended action</h3>
+        ${l.actions.map(a=>`<div class="action-item"><span class="marker" style="background:${barColor(a.t)}"></span>${a.a}</div>`).join('')}
+      </div>
+    </div>
+  `;
+}
+
+document.querySelectorAll('thead th').forEach(th=>{
+  th.onclick = ()=>{
+    const key = th.dataset.key;
+    if(sortKey===key){ sortDir*=-1; } else { sortKey=key; sortDir=-1; }
+    document.querySelectorAll('thead th').forEach(t=>t.classList.remove('sorted'));
+    th.classList.add('sorted');
+    th.querySelector('.arrow').textContent = sortDir===1 ? '▴' : '▾';
+    renderTable();
+  };
+});
+
+document.getElementById('footer-date').textContent = 'Generated ' + new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+
+renderSummary();
+renderFilters();
+renderTable();
+</script>
+</body>
+</html>
